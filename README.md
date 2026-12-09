@@ -7,8 +7,7 @@ A responsive fantasy drag-and-drop browser game built with PixiJS. Return ten mi
 ![Howler 2.2.4](https://img.shields.io/badge/Howler-2.2.4-28627A)
 ![Vite 7.3.1](https://img.shields.io/badge/Vite-7.3.1-646CFF)
 
-**Live demo:** Coming after publication · [Watch gameplay](docs/media/gameplay.webm)
-
+**[Play Artifact Keeper — Live Demo](https://ahmaddinkaa.github.io/Artifact-Keeper/)** · [Watch gameplay](docs/media/gameplay.webm)
 | Production build | Size reduction | Idle gameplay¹ | Stress test |
 | :---: | :---: | :---: | :---: |
 | **4.21 MB** | **72.7%** | **~60 FPS** | **50 rounds** |
