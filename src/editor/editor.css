@@ -1,0 +1,25 @@
+#layout-editor {
+  position:fixed; z-index:20; top:12px; left:12px; width:min(310px,100vw);
+  max-height:100dvh; overflow:auto; background:#201927f5; color:#f5edd6;
+  border:1px solid #ac8d58; border-radius:8px; box-shadow:0 8px 24px #0007;
+  font:13px system-ui,sans-serif; touch-action:none; color-scheme:dark;
+}
+#layout-editor [hidden], #layout-editor[hidden] {display:none}
+.editor-bar {display:flex; align-items:center; gap:9px; padding:6px 9px; cursor:grab; background:#392d3a}
+.editor-bar span {margin-left:auto; color:#e9c682}
+#layout-editor [data-fields]:not([hidden]) {display:grid; gap:7px; padding:9px}
+#layout-editor label {display:flex; align-items:center; justify-content:space-between; gap:6px}
+#layout-editor select {width:57%}
+#layout-editor input[type=range] {min-width:0; width:39%}
+#layout-editor input[type=number] {width:100%; min-width:0}
+.editor-row {display:flex; gap:9px}
+.editor-row label {flex:1; min-width:0}
+.editor-actions {display:flex; flex-wrap:wrap; gap:5px}
+#layout-editor button {font:inherit; color:inherit; background:#46384a; border:1px solid #796379; border-radius:4px; padding:4px 7px}
+#layout-editor button:disabled {opacity:.45; cursor:default}
+#layout-editor [data-status] {min-height:1em; color:#ffd78b}
+#game.layout-editing #finish, #game.layout-editing header, #game.layout-editing #sound {display:none}
+#game.layout-editing #field {display:block}
+#game.layout-editing canvas {cursor:move}
+
+

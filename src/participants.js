@@ -1,0 +1,8 @@
+// Rows preserve the legacy character layout order. Slot is the legacy shelf row.
+export const participants = [
+  ['witch',2], ['knight',8], ['pirate',4], ['ranger',6], ['king',0],
+  ['wizard',9], ['smith',5], ['bard',1], ['vampire',7], ['rogue',3],
+].map(([id,slot])=>({id,itemId:id,slot}))
+
+export const owners = participants.map(({id})=>id)
+export const shelfIds = [...participants].sort((a,b)=>a.slot-b.slot).map(({itemId})=>itemId)

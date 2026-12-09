@@ -1,0 +1,56 @@
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.map
+
+# Local artwork, review material and backups
+/.qa/
+/raw_assets/
+/graphics-originals/
+/audio-originals/
+/asset-review/
+/screenshots/
+/scripts/prepare_assets.py
+/ASSET_GENERATION_PROMPTS.md
+/ASSET_REQUIREMENTS.md
+/BUILD_SYSTEM_AUDIT.md
+/src/layout.json.bak
+/src/layout.json.tmp
+
+# Local configuration, secrets and diagnostics
+.env
+.env.*
+!.env.example
+.npmrc
+*.local
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+*.heapsnapshot
+*.cpuprofile
+*.heapprofile
+*.trace
+*.har
+*.tmp
+*.bak
+*.swp
+*.zip
+*.tar
+*.tar.gz
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Original presentation captures; selected copies live in docs/media.
+/presentation/
