@@ -14,7 +14,7 @@ let current
 export function mount({
   participants:activeParticipants = participants, firstHintMs = 5000, idleHintMs = 5000,
   layout, editor:editorEnabled = true, recordedAudio = true, backgroundLoop,
-  createFinale = (url,restart)=>new Packshot(url,restart),
+  createFinale = __PLAYABLE_SINGLE__ ? undefined : (url,restart)=>new Packshot(url,restart),
   onGame, onEvent, createTutorial,
 } = {}) {
   current?.dispose()

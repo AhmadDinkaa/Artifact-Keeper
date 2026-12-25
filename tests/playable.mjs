@@ -460,7 +460,6 @@ try {
   const {page:rotated} = await openPlayable(three)
   await rotated.waitForFunction(()=>playableTest.game.tutorial.started)
   const deadline = await rotated.evaluate(()=>playableTest.game.tutorial.deadline)
-  await rotated.waitForTimeout(170)
   await resize(rotated,landscape)
   assert.equal(await rotated.evaluate(()=>playableTest.game.tutorial.deadline),deadline)
   await rotated.waitForFunction(()=>Number.isFinite(window.firstVisibleMs))

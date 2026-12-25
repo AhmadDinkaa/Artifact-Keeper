@@ -6,8 +6,9 @@ export default defineConfig(({command,isPreview})=>{
   const editorEnabled = command==='serve' && !isPreview
   return {
     base:'./',
+    server:{watch:{ignored:['**/dist-playable/**']}},
     plugins:editorEnabled?[layoutEditor()]:[],
-    define:{__LAYOUT_EDITOR__:JSON.stringify(editorEnabled)},
+    define:{__LAYOUT_EDITOR__:JSON.stringify(editorEnabled),__PLAYABLE_SINGLE__:'false'},
     build:{
       assetsInlineLimit:0,
       rollupOptions:{input:{

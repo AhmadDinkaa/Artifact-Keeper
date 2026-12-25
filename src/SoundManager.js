@@ -1,6 +1,7 @@
 import { Howl, Howler } from 'howler'
 import { revealSounds } from './revealSounds'
-const tracks = import.meta.glob('./assets/audio/music.mp3',{eager:true,query:'?url',import:'default'})
+const tracks = __PLAYABLE_SINGLE__ ? {} :
+  import.meta.glob('./assets/audio/music.mp3',{eager:true,query:'?url',import:'default'})
 export const errorFeedbackVolume = .33
 
 const notes = {
