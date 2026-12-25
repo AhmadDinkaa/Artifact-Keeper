@@ -1,4 +1,3 @@
-import { participants } from './participants'
 import { Sprite } from 'pixi.js'
 import { gsap } from 'gsap'
 import { Characters, ItemShelf } from './Actors'
@@ -8,7 +7,12 @@ import { SceneLayout } from './SceneLayout'
 import { VictoryTransition } from './VictoryTransition'
 
 export class GameManager {
-  constructor(app,resources,sound) {
+  constructor(app,resources,sound,{participants,firstHintMs,idleHintMs,layout,createFinale}) {
+    this.participants = participants
+    this.ownersByItem = new Map(participants.map(({itemId,id})=>[itemId,id]))
+    this.firstHintMs = firstHintMs
+    this.idleHintMs = idleHintMs
+    this.layoutConfig = layout
     this.controller = new AbortController()
     const {signal} = this.controller
     this.resources = resources
@@ -18,7 +22,7 @@ export class GameManager {
     this.sound = sound
     this.board = document.querySelector('#game')
     this.hud = new GameHUD(url,sound)
-    this.final = new Packshot(url,()=>this.start())
+    this.final = createFinale(url,()=>this.start())
     this.images = images
     this.transition = new VictoryTransition(app,this.board,images.get('item.witch'))
     this.board.addEventListener('pointerdown',()=>this.stopHint(),{capture:true,signal})
@@ -45,12 +49,13 @@ export class GameManager {
       for(const child of this.app.stage.removeChildren()) child.destroy({children:true})
     }
     this.completed = 0
+    this.hasShownHint = false
     this.phase = 'playing'
     this.revealed = new Set()
-    this.hud.progress(0,participants.length)
-    this.characters = new Characters(this.images)
-    this.shelf = new ItemShelf(this.images)
-    this.hint = new TutorialHint(this.images)
+    this.hud.progress(0,this.participants.length)
+    this.characters = new Characters(this.images,this.participants)
+    this.shelf = new ItemShelf(this.images,this.participants)
+    this.hint = new TutorialHint(this.images,this.shelf.items[0].id)
     this.cabinet = new Sprite()
     this.app.stage.addChild(this.characters,this.cabinet,this.shelf,this.hint)
     this.resize()
@@ -61,15 +66,43 @@ export class GameManager {
     this.controller.abort()
     this.observer.disconnect()
     this.stopHint()
-    this.final.hide()
+    this.end(null,true)
+    this.final.dispose()
+    this.board.inert = false
+    this.board.classList.remove('ad-paused')
     this.finalRetry?.remove()
     this.orientationRetry?.remove()
     this.transition.dispose()
     this.hud.dispose()
-    this.final.again.onclick = null
     const canvas = this.app.view
     canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = null
     canvas.onpointercancel = canvas.onlostpointercapture = null
+  }
+
+  setPaused(paused) {
+    if(this.controller.signal.aborted || Boolean(this.paused)===paused) return
+    this.paused = paused
+    if(paused) this.end(null,true)
+    this.board.inert = paused
+    this.board.classList.toggle('ad-paused',paused)
+    this.sound.setPaused(paused)
+    this.idleTimer?.paused(paused)
+    this.hint.motion?.paused(paused)
+    this.transition.motion?.paused(paused)
+    this.final.setPaused(paused)
+    for(const actor of this.characters.actors) {
+      actor.hoverMotion?.paused(paused)
+      actor.animation?.paused(paused)
+      actor.pulse?.paused(paused)
+    }
+    for(const item of this.shelf.items) item.returnMotion?.paused(paused)
+    if(paused) this.app.stop()
+    else {
+      if(this.resizePending) this.resize()
+      else if(!this.idleTimer && !this.hint.visible) this.teach()
+      this.maybeWin()
+      this.app.start()
+    }
   }
 
   recovery(label,action) {
@@ -83,6 +116,8 @@ export class GameManager {
 
   resize() {
     if(this.controller.signal.aborted) return
+    this.resizePending = this.paused
+    if(this.paused) return
     this.end(null,true)
     const layout = new SceneLayout(this.board.parentElement,this.layoutConfig)
     const ids = stageImages(layout.wide)
@@ -140,19 +175,23 @@ export class GameManager {
 
   teach() {
     this.stopHint()
-    if(this.phase!=='playing' || this.editing || this.drag || this.waitingForFinal) return
+    if(this.controller.signal.aborted || this.paused || this.phase!=='playing' ||
+      this.editing || this.drag || this.waitingForFinal) return
     this.queueHint()
   }
 
-  queueHint() {
-    this.idleTimer = gsap.delayedCall(5,()=>{
-      this.queueHint()
+  queueHint(delay = this.hasShownHint ? this.idleHintMs : this.firstHintMs) {
+    this.idleTimer = gsap.delayedCall(delay/1000,()=>{
       for(const item of this.shelf.items) {
         if(!item.visible) continue
-        const actor = this.characters.actors.find(actor=>actor.id===participants.find(p=>p.itemId===item.id)?.id)
+        const actor = this.characters.actors.find(actor=>actor.id===this.ownersByItem.get(item.id))
         const target = this.hintTarget(actor)
-        if(target) return this.hint.show(item,target)
+        if(!target) continue
+        this.hasShownHint = true
+        this.hint.show(item,target)
+        break
       }
+      this.queueHint(this.idleHintMs)
     })
   }
 
@@ -179,9 +218,9 @@ export class GameManager {
   }
 
   maybeWin() {
-    if(this.controller.signal.aborted || this.phase!=='playing' || this.editing || this.revealed.size!==this.characters.actors.length) return
-    const ids = [...finalImages]
-    if(!document.querySelector('#portfolio').hidden) ids.push('ui.secondary')
+    if(this.controller.signal.aborted || this.paused || this.phase!=='playing' ||
+      this.editing || this.revealed.size!==this.characters.actors.length) return
+    const ids = [...finalImages,...this.final.extraImages]
     if(!this.resources.ready(ids)) {
       if(this.waitingForFinal || this.finalRetry) return
       this.waitingForFinal = true
@@ -211,7 +250,7 @@ export class GameManager {
     },()=>{
       for(const layer of scene) layer.renderable = true
       this.phase = 'won'
-      this.final.pulseAgain()
+      this.final.activate()
     })
     this.sound.play('victory')
   }
@@ -223,7 +262,7 @@ export class GameManager {
   }
 
   begin(event) {
-    if(this.editing || this.phase!=='playing' || this.drag || event.button!==0) return
+    if(this.paused || this.editing || this.phase!=='playing' || this.drag || event.button!==0) return
     this.stopHint()
     const point = this.point(event)
     const item = this.shelf.pick(point)
@@ -252,14 +291,16 @@ export class GameManager {
     if(!this.drag || (event && event.pointerId!==this.drag.id)) return
     const {item} = this.drag
     if(!cancel) this.move(event)
+    const {id} = this.drag
     this.drag = null
+    if(this.app.view.hasPointerCapture(id)) this.app.view.releasePointerCapture(id)
     this.hover?.hover(false)
     this.hover = null
     const box = this.app.view.getBoundingClientRect()
     const inside = !cancel && event.clientX>=box.left && event.clientX<box.right &&
       event.clientY>=box.top && event.clientY<box.bottom
     const target = inside && this.characters.hit(item.position)
-    if(target?.id!==participants.find(p=>p.itemId===item.id)?.id) {
+    if(target?.id!==this.ownersByItem.get(item.id)) {
       item.restore(Boolean(target))
       if(target) this.sound.play('error',item.id)
       this.teach()
@@ -271,7 +312,7 @@ export class GameManager {
     target.reveal(()=>{
       this.revealed.add(target.id)
       this.completed = this.revealed.size
-      this.hud.progress(this.completed,participants.length)
+      this.hud.progress(this.completed,this.participants.length)
       this.maybeWin()
     })
     this.teach()

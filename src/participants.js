@@ -5,4 +5,5 @@ export const participants = [
 ].map(([id,slot])=>({id,itemId:id,slot}))
 
 export const owners = participants.map(({id})=>id)
-export const shelfIds = [...participants].sort((a,b)=>a.slot-b.slot).map(({itemId})=>itemId)
+export const shelfParticipants = entries=>[...entries].sort((a,b)=>a.slot-b.slot)
+export const shelfIds = shelfParticipants(participants).map(({itemId})=>itemId)

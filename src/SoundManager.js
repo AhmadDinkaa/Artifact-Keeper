@@ -15,18 +15,20 @@ export class SoundManager {
   loading = new Map()
   effectsVolume = 1
 
-  constructor() {
-    const url = Object.values(tracks)[0]
-    if(url) this.music = new Howl({src:[url],loop:true,volume:.26*.72,onload:()=>this.sync(),
-      onloaderror:()=>{this.music?.unload(); this.music=null},
-      onplayerror:()=>this.music?.once('unlock',()=>this.sync())})
-    this.revealsReady = Promise.all(Object.entries(revealSounds).map(
-      ([id,config])=>this.loadReveal(id,config)))
+  constructor({recordedAudio = true, backgroundLoop = null} = {}) {
     this.volume = .72
     this.controller = new AbortController()
+    const url = backgroundLoop?.url || (recordedAudio && Object.values(tracks)[0])
+    if(url) this.music = new Howl({src:[url],format:backgroundLoop?.format,loop:true,
+      volume:(backgroundLoop?.volume ?? .26)*this.volume,onload:()=>this.sync(),
+      onloaderror:()=>{this.music?.unload(); this.music=null},
+      onplayerror:()=>this.music?.once('unlock',()=>this.sync())})
+    const samples = recordedAudio ? Object.entries(revealSounds) : []
+    this.revealsReady = Promise.all(samples.map(([id,config])=>this.loadReveal(id,config)))
     const options = {signal:this.controller.signal}
     const unlock = event=>{
       this.started = true
+      if(!Howler.ctx) Howler.volume()
       Howler.ctx?.resume().catch(()=>{})
       if(event.target.id!=='sound') this.sync()
     }
@@ -57,7 +59,7 @@ export class SoundManager {
   }
 
   sync() {
-    const silent = this.muted || document.hidden
+    const silent = this.muted || this.suspended || document.hidden
     if(this.controller.signal.aborted) return
     this.music?.mute(silent)
     if(silent) {
@@ -67,8 +69,13 @@ export class SoundManager {
     } else if(this.started && this.music && this.music.state()==='loaded' && !this.music.playing()) this.music.play()
   }
 
+  setPaused(paused) {
+    this.suspended = paused
+    this.sync()
+  }
+
   play(type,id) {
-    if(this.controller.signal.aborted || this.muted || document.hidden) return
+    if(this.controller.signal.aborted || this.muted || this.suspended || document.hidden) return
     const sample = this.effects.get(type+'.'+id) || this.effects.get(type)
     if(sample && Howler.ctx?.state==='running') return sample.howl.volume(sample.volume*this.effectsVolume*this.volume).play()
     // Keep the original procedural reveal as a fallback for unavailable samples.

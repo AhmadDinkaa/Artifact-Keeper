@@ -57,8 +57,8 @@ export class LayoutEditor {
       game.stopHint()
       game.characters.renderable = game.shelf.renderable = false
       this.preview = new Container()
-      this.actors = new Characters(game.images)
-      this.shelf = new ItemShelf(game.images)
+      this.actors = new Characters(game.images,game.participants)
+      this.shelf = new ItemShelf(game.images,game.participants)
       this.markers = new Graphics()
       this.preview.addChild(this.actors,this.shelf,this.markers)
       game.app.stage.addChild(this.preview)

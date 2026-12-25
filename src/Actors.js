@@ -1,6 +1,6 @@
 import { Sprite, Graphics, Container, Texture, BaseTexture } from 'pixi.js'
 import { gsap } from 'gsap'
-import { owners, shelfIds } from './participants'
+import { shelfParticipants } from './participants'
 
 export function contactShadow(width,height,opacity) {
   const shadow = new Graphics()
@@ -104,7 +104,7 @@ export class Character extends Container {
   }
 
   hover(active) {
-    gsap.to(this.highlight,{alpha:active ? 1 : 0,duration:.16,overwrite:true})
+    this.hoverMotion = gsap.to(this.highlight,{alpha:active ? 1 : 0,duration:.16,overwrite:true})
   }
 
   destroy(options) {
@@ -152,9 +152,9 @@ export class Character extends Container {
 }
 
 export class Characters extends Container {
-  constructor(images) {
+  constructor(images,participants) {
     super()
-    this.actors = owners.map(id=>new Character(id,images))
+    this.actors = participants.map(({id})=>new Character(id,images))
     this.addChild(...this.actors)
   }
 
@@ -223,9 +223,9 @@ export class DraggableItem extends Sprite {
 }
 
 export class ItemShelf extends Container {
-  constructor(images) {
+  constructor(images,participants) {
     super()
-    this.items = shelfIds.map(id=>new DraggableItem(id,images))
+    this.items = shelfParticipants(participants).map(({itemId})=>new DraggableItem(itemId,images))
     this.shadows = this.items.map(()=>contactShadow(43,10,.44))
     this.addChild(...this.shadows,...this.items)
   }
