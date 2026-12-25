@@ -1,62 +1,205 @@
 # Artifact Keeper
 
-Artifact Keeper is a responsive fantasy drag-and-drop game and HTML5 Playable Ad built with JavaScript, PixiJS, GSAP, Howler.js, and Vite. Return misplaced artifacts to their owners to reveal each character’s equipped form.
+**HTML5 Playable Ad & Fantasy Drag-and-Drop Game**
 
-**[Play Full Game](https://ahmaddinkaa.github.io/Artifact-Keeper/)** · **[Play Playable Ad](https://ahmaddinkaa.github.io/Artifact-Keeper/playable.html)** · **[Interactive Analytics Demo](https://ahmaddinkaa.github.io/Artifact-Keeper/playable-demo.html)**
+A responsive fantasy game and standalone interactive advertising experience built with JavaScript, PixiJS, GSAP, Howler.js, and Vite.
 
-[![Artifact Keeper workshop gameplay](docs/media/gameplay-preview.webp)](docs/media/gameplay.webm)
+Match magical artifacts with their owners, reveal their equipped forms, and complete the collection.
 
-## Three portfolio experiences
+**[Play Full Game](https://ahmaddinkaa.github.io/Artifact-Keeper/) · [Try Playable Ad](https://ahmaddinkaa.github.io/Artifact-Keeper/playable.html) · [Explore Analytics Demo](https://ahmaddinkaa.github.io/Artifact-Keeper/playable-demo.html)**
 
-| Experience | GitHub Pages project path | What it demonstrates |
-| --- | --- | --- |
-| Original Game | `/Artifact-Keeper/` | A full ten-pair game and the original victory screen. |
-| Playable Ad | `/Artifact-Keeper/playable.html` | A three-pair session, animated tutorial, End Card, and **PLAY NOW** CTA. |
-| Interactive Analytics Demo | `/Artifact-Keeper/playable-demo.html` | The short game alongside a live event log, local session metrics, and JSON export. |
+[![Artifact Keeper gameplay](docs/media/gameplay-preview.webp)](docs/media/gameplay.webm)
 
-The full game retains its original soundtrack and character reveal sounds. Both shorter experiences use the CC0 Market Day loop and procedural game effects.
+## Project Highlights
 
-The workspace adapts to Portrait and Landscape. Pointer input supports mouse and touch, with alpha-aware character hit testing. GSAP drives equipment reveals, the victory transition, and in-game hints. The playable uses an animated End Card with a primary CTA and optional replay.
+| Feature | Implementation |
+| --- | --- |
+| Standalone playable | 2.78 MB single HTML file |
+| Advertising integration | Browser and MRAID 2/3 adapters |
+| Interactive tutorial | Animated drag-and-drop guidance |
+| End Card | Animated CTA with glow and lighting effects |
+| Analytics | Local event tracking and session metrics |
+| Responsive design | Portrait and landscape layouts |
+| Input | Mouse and touch support |
+| Audio | Seamless background music and interactive sound effects |
+| Testing | Automated browser and integration tests |
+| Deployment | GitHub Actions and GitHub Pages |
 
-The playable has browser and MRAID 2/3 adapters. The MRAID lifecycle and CTA were tested with mocks. Event-based analytics runs locally in memory and never sends data to a server. The Analytics Debug Panel loads only in the separate demo.
+## Live Experiences
 
-## Standalone build
+### Original Game
 
-The default standalone artifact is `dist-playable/playable.html`, **2,776,127 bytes (2.776 MB)** with Opus. It embeds minified JavaScript, CSS, the selected WebP graphics, one CC0 Market Day loop, and license notices. At runtime it makes no external requests for game assets. The equivalent MP3 build is **3,014,627 bytes (3.015 MB)**. See the [playable build guide](docs/PLAYABLE.md) for configuration and size details.
+[Play the full game](https://ahmaddinkaa.github.io/Artifact-Keeper/)
 
-The default Opus audio can be replaced at build time with the MP3 encode of the same loop. Each artifact embeds one format. The default production CTA opens the verified original game URL above. Override it with an absolute HTTP(S) URL in `VITE_PLAYABLE_CTA_URL`, or set the variable to an empty string to disable the action.
+- Ten unique character-artifact pairs.
+- Animated character transformations.
+- Alpha-aware hit detection.
+- Original soundtrack and character reveal effects.
+- Animated victory sequence and replay.
 
-## Run and build
+### Playable Ad
 
-Use Node.js 22.12+ and npm.
+[Launch the playable ad](https://ahmaddinkaa.github.io/Artifact-Keeper/playable.html)
 
-```sh
+A shortened, advertising-oriented experience designed for quick interaction and a clear conversion flow.
+
+- Three character-artifact pairs.
+- Fast interactive onboarding.
+- Responsive gameplay.
+- Animated End Card with a prominent PLAY NOW CTA.
+- Configurable replay and destination URL.
+- MRAID lifecycle handling.
+- Standalone, optimized HTML delivery.
+
+The CTA leads to the full version of Artifact Keeper.
+
+### Interactive Analytics Demo
+
+[Explore live analytics](https://ahmaddinkaa.github.io/Artifact-Keeper/playable-demo.html)
+
+An interactive demonstration of the playable advertising event pipeline.
+
+The analytics panel displays:
+
+- Session and round information.
+- Time to first interaction.
+- Active gameplay duration.
+- Successful and incorrect matches.
+- Game completion status.
+- CTA interactions.
+- Live event history.
+- JSON export.
+
+All analytics data is processed locally. No external tracking service is required.
+
+## Playable Advertising Flow
+
+```text
+Playable Ready
+      |
+Interactive Tutorial
+      |
+First Interaction
+      |
+Drag-and-Drop Gameplay
+      |
+Game Completed
+      |
+Victory Transition
+      |
+Animated End Card
+      |
+CTA - Full Game
+```
+
+The advertising infrastructure is separated from the core gameplay, enabling reuse across other interactive advertising projects.
+
+## Technical Architecture
+
+| Module | Responsibility |
+| --- | --- |
+| GameManager | Gameplay state and interaction flow |
+| ResourceLibrary | Asset loading and resource management |
+| SceneLayout | Responsive scene positioning |
+| SoundManager | Music, sound effects and audio lifecycle |
+| PlayableConfig | Advertising profiles and configuration |
+| PlayableManager | Advertising lifecycle management |
+| PlayableTutorial | Interactive onboarding |
+| EndCard | Final advertising screen and CTA |
+| AdAdapters | Browser and MRAID integration |
+| Analytics | Event tracking and session history |
+| Metrics | Session and aggregate metric calculations |
+
+## Technology Stack
+
+- **JavaScript (ES6+)** — application and gameplay logic.
+- **PixiJS** — rendering and interactive game objects.
+- **GSAP** — character animations, transitions and effects.
+- **Howler.js** — music and sound management.
+- **HTML5 & CSS3** — responsive interface and advertising screens.
+- **Vite** — development and production builds.
+- **Playwright** — automated browser testing.
+- **GitHub Actions** — deployment automation.
+
+## Standalone Build & Optimization
+
+The playable is distributed as a self-contained HTML file with embedded JavaScript, CSS, WebP graphics, audio and license notices.
+
+| Build | Size |
+| --- | ---: |
+| Default Opus build | 2.78 MB |
+| Alternative MP3 build | 3.01 MB |
+
+Optimization techniques:
+
+- Profile-based asset selection.
+- Removal of unused character resources.
+- WebP image assets.
+- Compressed audio.
+- JavaScript tree shaking and minification.
+- Embedded runtime assets.
+- Exclusion of editor and analytics debug interface from the advertising artifact.
+
+The standalone artifact requires no external requests for game resources and can run offline in tested browser environments.
+
+## Advertising Lifecycle
+
+The playable handles:
+
+- Container readiness.
+- Visibility changes.
+- Input suspension and restoration.
+- Active drag cancellation.
+- Animation and audio suspension.
+- User mute preferences.
+- CTA activation and duplicate-click prevention.
+- Resource and event listener cleanup.
+
+Browser behavior and MRAID 2/3 integration have been tested using automated browser scenarios and mock advertising APIs.
+
+## Getting Started
+
+Requirements: Node.js 22.12+ and npm.
+
+```bash
+git clone https://github.com/AhmadDinkaa/Artifact-Keeper.git
+cd Artifact-Keeper
 npm ci
 npm run dev
 ```
 
-Open `/` for the original game, `/playable.html` for the short game, or `/playable-demo.html` for analytics. Press **F2** in the original dev game to open the layout editor.
+| Local path | Experience |
+| --- | --- |
+| `/` | Original Game |
+| `/playable.html` | Playable Ad |
+| `/playable-demo.html` | Analytics Demo |
 
-| Task | Command | Output |
-| --- | --- | --- |
-| Build the regular game and playable pages | `npm run build` | `dist/` |
-| Build the standalone ad | `npm run build:playable` | `dist-playable/playable.html` |
-| Prepare the three-page GitHub Pages package | `npm run build:pages` | `dist-pages/` |
-| Preview the Pages package | `npm run preview -- --outDir dist-pages --base /Artifact-Keeper/` | Open the project path at the printed local address |
+Press F2 in the original development build to open the custom layout editor.
 
-To build with MP3 in PowerShell
+## Build Commands
 
-```powershell
-$env:VITE_PLAYABLE_AUDIO_FORMAT = 'mp3'
+```bash
+npm run build
 npm run build:playable
-Remove-Item Env:VITE_PLAYABLE_AUDIO_FORMAT
+npm run build:pages
 ```
 
-## Verification and limits
+| Command | Output |
+| --- | --- |
+| `npm run build` | `dist/` |
+| `npm run build:playable` | `dist-playable/playable.html` |
+| `npm run build:pages` | `dist-pages/` |
 
-The Playwright tests exercise the original game and playable profiles, mouse and touch input, replay, orientation changes, tutorial timing, audio lifecycle, CTA, mock MRAID, and analytics. The standalone test opens the built HTML over HTTP and offline from `file://`. The Pages smoke test serves the publication package under `/Artifact-Keeper/` and checks all three entries.
+### Configuration
 
-```sh
+- `VITE_PLAYABLE_CTA_URL` — destination URL for the advertising CTA.
+- `VITE_PLAYABLE_AUDIO_FORMAT` — select Opus or MP3 audio.
+
+For detailed build instructions, see the [Playable Build Guide](docs/PLAYABLE.md).
+
+## Testing
+
+```bash
 npm test
 node tests/playable.mjs
 node tests/analytics.mjs
@@ -66,8 +209,26 @@ npm run build:pages
 node tests/pages.mjs
 ```
 
-Chrome and mocked MRAID coverage do not establish compatibility with any specific ad network. Real WebViews still need validation for host injection and viewability, media support and audio policies, CSP and sandbox configuration, and CTA handoff. The project contains no campaign or conversion data.
+Test coverage includes gameplay, responsive orientation changes, mouse and touch interaction, tutorial timing, audio lifecycle, replay, CTA, analytics, mock MRAID integration and standalone HTML execution.
 
-## Credits and licenses
+## Known Limitations
 
-Original project code uses the [MIT License](LICENSE). Market Day by RandomMind is CC0. The full game retains its existing Pixabay tracks, with the redistribution limitations recorded in the [asset and dependency licenses](ASSET_LICENSES.md). See also [asset credits](ASSET_CREDITS.md) and [historical technical results](TECHNICAL_RESULTS.md).
+- Integration with real advertising SDKs and mobile WebViews requires additional validation.
+- Individual ad networks may impose different packaging, size and runtime requirements.
+- Analytics demonstrates local event collection and metrics, not real advertising campaign performance.
+
+## Credits & License
+
+Project source code is licensed under the [MIT License](LICENSE).
+
+Playable background music: **Medieval: Market Day — RandomMind (CC0)**.
+
+See [Asset Credits](ASSET_CREDITS.md), [Asset Licenses](ASSET_LICENSES.md) and [Technical Results](TECHNICAL_RESULTS.md) for additional details, including the documented redistribution limitations of the original game's audio assets.
+
+## Author
+
+**Akhmad Ennanov**
+
+HTML5 Game Development · Playable Ads · Frontend Development
+
+[GitHub Profile](https://github.com/AhmadDinkaa)
