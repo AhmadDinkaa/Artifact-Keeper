@@ -1,5 +1,11 @@
 # Artifact Keeper — resource and dependency licensing
 
+## Playable background music
+
+**Medieval: Market Day** by **Random Mind (RandomMind)** is published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The source is the author's [OpenGameArt release](https://opengameart.org/content/medieval-market-day), which provides a dedicated loop, and the corresponding [author preview](https://www.youtube.com/watch?v=Sd20YEhu81Y).
+
+The local `Loop_Market_Day.wav` source is stereo 32-bit floating-point PCM at 44.1 kHz, 64.865 seconds, 2,822.4 kb/s, and 22,884,474 bytes. It was left intact. The playable asset `src/assets/audio/market-day-loop.opus` uses Ogg Opus, stereo 48 kHz, a 41 kb/s constrained-VBR encoder target, and 340,510 bytes. The conversion lowered level by 2 dB for headroom and applied a 5 ms taper at each loop boundary to reduce the original seam discontinuity. It preserves the full loop duration and all musical phrases.
+
 ## Audio redistribution status
 
 All eleven downloads are listed under the [Pixabay Content License](https://pixabay.com/service/license-summary/). Its [terms](https://pixabay.com/service/terms/) permit integration into a new creative work subject to their restrictions and prohibit standalone distribution. The current browser build emits separate, directly retrievable MP3 assets. Whether this specific distribution form is acceptable remains unconfirmed. Attribution is not a substitute for permission.

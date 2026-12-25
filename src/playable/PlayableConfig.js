@@ -1,12 +1,20 @@
 import { participants } from '../participants.js'
 
+const marketDay = {
+  url:new URL('../assets/audio/market-day-loop.opus',import.meta.url).href,
+  format:['opus'],
+  volume:.15,
+  fadeInMs:650,
+  duckFactor:.38,
+}
+
 export function createPlayableConfig({
   participantIds = ['witch','knight','king'],
-  firstHintMs = 0,
+  firstHintMs = 400,
   idleHintMs = 5000,
   replay = true,
   ctaUrl = null,
-  backgroundLoop = null,
+  backgroundLoop = marketDay,
 } = {}) {
   if(!Array.isArray(participantIds) || ![3,4].includes(participantIds.length) ||
     new Set(participantIds).size!==participantIds.length) {

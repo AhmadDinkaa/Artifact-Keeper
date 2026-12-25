@@ -7,12 +7,14 @@ import { SceneLayout } from './SceneLayout'
 import { VictoryTransition } from './VictoryTransition'
 
 export class GameManager {
-  constructor(app,resources,sound,{participants,firstHintMs,idleHintMs,layout,createFinale}) {
+  constructor(app,resources,sound,{participants,firstHintMs,idleHintMs,layout,createFinale,onEvent,createTutorial}) {
     this.participants = participants
     this.ownersByItem = new Map(participants.map(({itemId,id})=>[itemId,id]))
     this.firstHintMs = firstHintMs
     this.idleHintMs = idleHintMs
     this.layoutConfig = layout
+    this.onEvent = onEvent
+    this.createTutorial = createTutorial
     this.controller = new AbortController()
     const {signal} = this.controller
     this.resources = resources
@@ -25,7 +27,16 @@ export class GameManager {
     this.final = createFinale(url,()=>this.start())
     this.images = images
     this.transition = new VictoryTransition(app,this.board,images.get('item.witch'))
-    this.board.addEventListener('pointerdown',()=>this.stopHint(),{capture:true,signal})
+    this.board.addEventListener('pointerdown',event=>{
+      if(!this.tutorial) return this.stopHint()
+      if(event.isTrusted && event.button===0) this.interact()
+    },{capture:true,signal})
+    if(createTutorial) this.board.addEventListener('keydown',event=>{
+      if(event.isTrusted && !event.repeat && ['Enter',' '].includes(event.key)) {
+        this.interact()
+        this.teach()
+      }
+    },{signal})
     this.board.addEventListener('pointerup',()=>this.teach(),{signal})
     this.start()
     const canvas = app.view
@@ -39,6 +50,7 @@ export class GameManager {
   }
 
   start() {
+    if(this.shelf) this.onEvent?.('replay')
     this.finalRetry?.remove()
     this.finalRetry = null
     this.transition.stop()
@@ -56,6 +68,8 @@ export class GameManager {
     this.characters = new Characters(this.images,this.participants)
     this.shelf = new ItemShelf(this.images,this.participants)
     this.hint = new TutorialHint(this.images,this.shelf.items[0].id)
+    this.tutorial = this.createTutorial?.(this)
+    if(this.tutorial) this.hint.stop()
     this.cabinet = new Sprite()
     this.app.stage.addChild(this.characters,this.cabinet,this.shelf,this.hint)
     this.resize()
@@ -87,6 +101,7 @@ export class GameManager {
     this.board.classList.toggle('ad-paused',paused)
     this.sound.setPaused(paused)
     this.idleTimer?.paused(paused)
+    this.tutorial?.setPaused(paused)
     this.hint.motion?.paused(paused)
     this.transition.motion?.paused(paused)
     this.final.setPaused(paused)
@@ -99,7 +114,7 @@ export class GameManager {
     if(paused) this.app.stop()
     else {
       if(this.resizePending) this.resize()
-      else if(!this.idleTimer && !this.hint.visible) this.teach()
+      else if(!this.tutorial && !this.idleTimer && !this.hint.visible) this.teach()
       this.maybeWin()
       this.app.start()
     }
@@ -150,6 +165,7 @@ export class GameManager {
     this.awaitingOrientation = undefined
     const backdrop = this.resources.urls.get(ids[0])
     document.body.style.setProperty(layout.wide?'--shop-wide':'--shop','url("'+backdrop+'")')
+    const changed = !!this.layout && this.layout.wide!==layout.wide
     this.layout = layout
     this.board.classList.toggle('wide',layout.wide)
     this.app.renderer.resize(layout.width,layout.height)
@@ -163,17 +179,21 @@ export class GameManager {
     this.characters.layout(layout)
     this.shelf.layout(layout)
     this.maybeWin()
-    this.teach()
+    if(this.tutorial) this.tutorial.layout(changed)
+    else this.teach()
+    this.onEvent?.('layout',{orientation:layout.mode})
     this.onLayout?.(layout)
   }
 
   stopHint() {
+    if(this.tutorial) return this.tutorial.stop()
     this.idleTimer?.kill()
     this.idleTimer = null
     this.hint?.stop()
   }
 
   teach() {
+    if(this.tutorial) return this.tutorial.idle()
     this.stopHint()
     if(this.controller.signal.aborted || this.paused || this.phase!=='playing' ||
       this.editing || this.drag || this.waitingForFinal) return
@@ -182,17 +202,29 @@ export class GameManager {
 
   queueHint(delay = this.hasShownHint ? this.idleHintMs : this.firstHintMs) {
     this.idleTimer = gsap.delayedCall(delay/1000,()=>{
-      for(const item of this.shelf.items) {
-        if(!item.visible) continue
-        const actor = this.characters.actors.find(actor=>actor.id===this.ownersByItem.get(item.id))
-        const target = this.hintTarget(actor)
-        if(!target) continue
-        this.hasShownHint = true
-        this.hint.show(item,target)
-        break
-      }
+      this.showHint()
       this.queueHint(this.idleHintMs)
     })
+  }
+
+  interact() {
+    if(this.paused) return
+    this.tutorial.interrupt()
+    this.onEvent?.('first_interaction')
+  }
+
+  showHint() {
+    for(const item of this.shelf.items) {
+      if(!item.visible) continue
+      const actor = this.characters.actors.find(actor=>actor.id===this.ownersByItem.get(item.id))
+      const target = this.hintTarget(actor)
+      if(!target) continue
+      this.hasShownHint = true
+      this.hint.show(item,target,this.onEvent && (()=>this.onEvent('tutorial_shown',{
+        itemId:item.id,participantId:actor.id,
+      })))
+      break
+    }
   }
 
   hintTarget(actor) {
@@ -242,6 +274,7 @@ export class GameManager {
     this.finalRetry?.remove()
     this.finalRetry = null
     this.phase = 'winning'
+    this.sound.setVictoryMusic(true)
     this.stopHint()
     const scene = [this.characters,this.shelf,this.cabinet]
     this.transition.play(()=>{
@@ -250,7 +283,9 @@ export class GameManager {
     },()=>{
       for(const layer of scene) layer.renderable = true
       this.phase = 'won'
+      this.sound.setVictoryMusic(false)
       this.final.activate()
+      this.onEvent?.('endcard_shown')
     })
     this.sound.play('victory')
   }
@@ -263,7 +298,7 @@ export class GameManager {
 
   begin(event) {
     if(this.paused || this.editing || this.phase!=='playing' || this.drag || event.button!==0) return
-    this.stopHint()
+    if(!this.tutorial) this.stopHint()
     const point = this.point(event)
     const item = this.shelf.pick(point)
     if(!item) return this.teach()
@@ -272,6 +307,7 @@ export class GameManager {
     this.drag = {item,id:event.pointerId,dx:item.x-point.x,dy:item.y-point.y}
     this.app.view.setPointerCapture(event.pointerId)
     this.sound.play('pickup',item.id)
+    this.onEvent?.('drag_started',{itemId:item.id})
   }
 
   move(event) {
@@ -303,6 +339,7 @@ export class GameManager {
     if(target?.id!==this.ownersByItem.get(item.id)) {
       item.restore(Boolean(target))
       if(target) this.sound.play('error',item.id)
+      if(!cancel) this.onEvent?.('incorrect_drop',{itemId:item.id,participantId:target?.id ?? null})
       this.teach()
       return
     }
@@ -313,6 +350,8 @@ export class GameManager {
       this.revealed.add(target.id)
       this.completed = this.revealed.size
       this.hud.progress(this.completed,this.participants.length)
+      this.onEvent?.('pair_completed',{itemId:item.id,participantId:target.id,progress:this.completed})
+      if(this.completed===this.participants.length) this.onEvent?.('game_completed',{progress:this.completed})
       this.maybeWin()
     })
     this.teach()

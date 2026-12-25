@@ -19,7 +19,7 @@ export class TutorialHint extends Container {
     this.visible = false
   }
 
-  show(item,target) {
+  show(item,target,onShown) {
     this.stop()
     this.position.copyFrom(item.position)
     this.ghost.texture = item.texture
@@ -27,7 +27,14 @@ export class TutorialHint extends Container {
     this.ghost.scale.copyFrom(item.scale)
     this.alpha = 0
     this.visible = true
-    this.motion = gsap.timeline({onComplete:()=>this.stop()})
+    this.motion = gsap.timeline({
+      onUpdate:()=>{
+        if(this.alpha<=.05 || !onShown) return
+        onShown()
+        onShown = null
+      },
+      onComplete:()=>this.stop(),
+    })
       .to(this,{alpha:1,duration:.25})
       .to(this.position,{x:target.x,y:target.y,duration:1.45,ease:'power1.inOut'},'+=.3')
       .to(this,{alpha:0,duration:.3},'+=.25')

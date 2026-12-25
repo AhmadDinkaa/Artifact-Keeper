@@ -18,15 +18,29 @@ export class SoundManager {
   constructor({recordedAudio = true, backgroundLoop = null} = {}) {
     this.volume = .72
     this.controller = new AbortController()
+    this.backgroundLoop = backgroundLoop
+    this.musicVolume = (backgroundLoop?.volume ?? .26)*this.volume
     const url = backgroundLoop?.url || (recordedAudio && Object.values(tracks)[0])
     if(url) this.music = new Howl({src:[url],format:backgroundLoop?.format,loop:true,
-      volume:(backgroundLoop?.volume ?? .26)*this.volume,onload:()=>this.sync(),
+      preload:!backgroundLoop,
+      volume:backgroundLoop ? 0 : this.musicVolume,onload:()=>this.sync(),
+      onplay:id=>{
+        if(!this.musicNeedsFade || !this.musicRequested || this.silent) return
+        this.musicNeedsFade = false
+        this.music.volume(0,id)
+        this.fadeMusic(this.backgroundLoop.fadeInMs ?? 650,id)
+      },
       onloaderror:()=>{this.music?.unload(); this.music=null},
-      onplayerror:()=>this.music?.once('unlock',()=>this.sync())})
+      onplayerror:()=>{
+        this.musicRequested = false
+        this.music?.once('unlock',()=>this.sync())
+      }})
     const samples = recordedAudio ? Object.entries(revealSounds) : []
     this.revealsReady = Promise.all(samples.map(([id,config])=>this.loadReveal(id,config)))
     const options = {signal:this.controller.signal}
     const unlock = event=>{
+      if(this.backgroundLoop && (!event.isTrusted || this.suspended || document.hidden ||
+        (event.type==='pointerdown' && event.button!==0))) return
       this.started = true
       if(!Howler.ctx) Howler.volume()
       Howler.ctx?.resume().catch(()=>{})
@@ -58,15 +72,41 @@ export class SoundManager {
     })
   }
 
+  get silent() {return this.muted || this.suspended || document.hidden}
+
   sync() {
-    const silent = this.muted || this.suspended || document.hidden
+    const silent = this.silent
     if(this.controller.signal.aborted) return
     this.music?.mute(silent)
     if(silent) {
-      this.music?.pause()
+      if(this.backgroundLoop) {
+        if(this.musicRequested && this.musicId!=null) this.music?.pause(this.musicId)
+        this.musicRequested = false
+      } else this.music?.pause()
       for(const {howl} of this.effects.values()) howl.stop()
       for(const tone of this.active) tone.stop()
-    } else if(this.started && this.music && this.music.state()==='loaded' && !this.music.playing()) this.music.play()
+    } else if(this.started && this.backgroundLoop && this.music?.state()==='unloaded') {
+      this.music.load()
+    } else if(this.started && this.music?.state()==='loaded') {
+      if(this.backgroundLoop && !this.musicRequested) {
+        this.musicRequested = true
+        this.musicNeedsFade = true
+        this.musicId = this.music.play(this.musicId)
+      } else if(!this.backgroundLoop && !this.music.playing()) this.music.play()
+    }
+  }
+
+  setVictoryMusic(ducked) {
+    if(!this.backgroundLoop) return
+    this.musicDucked = ducked
+    if(!this.silent && this.musicId!=null && this.music?.playing(this.musicId)) {
+      this.fadeMusic(ducked ? 280 : 600,this.musicId)
+    }
+  }
+
+  fadeMusic(duration,id) {
+    const target = this.musicVolume*(this.musicDucked ? (this.backgroundLoop.duckFactor ?? .4) : 1)
+    this.music.fade(this.music.volume(id),target,duration,id)
   }
 
   setPaused(paused) {

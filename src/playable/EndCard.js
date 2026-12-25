@@ -3,15 +3,16 @@ import { FinaleScreen } from '../Interface'
 export class EndCard extends FinaleScreen {
   extraImages = []
 
-  constructor(url,restart,{adapter,destination,replay}) {
+  constructor(url,restart,{adapter,destination,replay,onEvent}) {
     super(url)
     this.adapter = adapter
     this.destination = destination
+    this.onEvent = onEvent
     this.cta = this.screen.querySelector('#ad-cta')
     this.replay = this.screen.querySelector('#ad-replay')
     this.replay.hidden = !replay
     this.replay.onclick = ()=>{if(!this.paused) restart()}
-    this.cta.onclick = ()=>this.open()
+    this.cta.onclick = event=>{if(event.isTrusted) this.open()}
   }
 
   show() {
@@ -28,10 +29,12 @@ export class EndCard extends FinaleScreen {
   open() {
     if(this.cta.disabled || this.opened || this.paused) return
     this.opened = true
+    this.onEvent?.('cta_click')
     try {
       this.adapter.open(this.destination)
     } catch(error) {
       this.opened = false
+      this.onEvent?.('cta_open_failed')
       console.error('Could not open playable CTA',error)
     }
   }

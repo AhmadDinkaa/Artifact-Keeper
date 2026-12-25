@@ -15,7 +15,7 @@ export function mount({
   participants:activeParticipants = participants, firstHintMs = 5000, idleHintMs = 5000,
   layout, editor:editorEnabled = true, recordedAudio = true, backgroundLoop,
   createFinale = (url,restart)=>new Packshot(url,restart),
-  onGame,
+  onGame, onEvent, createTutorial,
 } = {}) {
   current?.dispose()
   const resources = new ResourceLibrary(manifest)
@@ -78,7 +78,7 @@ export function mount({
     loader.hidden = true
     board.hidden = false
     game = new GameManager(app,resources,sound,{
-      participants:activeParticipants,firstHintMs,idleHintMs,layout,createFinale,
+      participants:activeParticipants,firstHintMs,idleHintMs,layout,createFinale,onEvent,createTutorial,
     })
     onGame?.(game)
     const secondary = [...stageImages(false),...stageImages(true),...finalImages,...game.final.extraImages]
