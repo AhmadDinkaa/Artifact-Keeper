@@ -6,9 +6,11 @@
 
 The local `Loop_Market_Day.wav` source is stereo 32-bit floating-point PCM at 44.1 kHz, 64.865 seconds, 2,822.4 kb/s, and 22,884,474 bytes. It was left intact. The playable asset `src/assets/audio/market-day-loop.opus` uses Ogg Opus, stereo 48 kHz, a 41 kb/s constrained-VBR encoder target, and 340,510 bytes. The conversion lowered level by 2 dB for headroom and applied a 5 ms taper at each loop boundary to reduce the original seam discontinuity. It preserves the full loop duration and all musical phrases.
 
+The optional `src/assets/audio/market-day-loop.mp3` uses the same CC0 WAV, level adjustment and tapers. It is stereo MP3 at 48 kHz and 64 kb/s CBR, 519,405 bytes. Gapless decoding of both encodes yields 3,113,515 stereo frames at 48 kHz. The playable uses the same sound mix for either encode and includes only the selected file.
+
 ## Audio redistribution status
 
-All eleven downloads are listed under the [Pixabay Content License](https://pixabay.com/service/license-summary/). Its [terms](https://pixabay.com/service/terms/) permit integration into a new creative work subject to their restrictions and prohibit standalone distribution. The current browser build emits separate, directly retrievable MP3 assets. Whether this specific distribution form is acceptable remains unconfirmed. Attribution is not a substitute for permission.
+The eleven legacy files below are tracked in the repository and listed under the [Pixabay Content License](https://pixabay.com/service/license-summary/). Its [terms](https://pixabay.com/service/terms/) permit integration into a new creative work subject to their restrictions and prohibit standalone distribution. The regular build and the full game in the Pages build emit the existing files separately. Clearance for that distribution is unconfirmed. The short playable and analytics demo use Market Day and procedural effects.
 
 | File | Source | Author or uploader | License | In-game integration | Standalone in a public repository | Current browser output | Attribution | Open issue |
 |---|---|---|---|---|---|---|---|---|
@@ -42,6 +44,6 @@ The lockfile also declares MIT, ISC and BSD-3-Clause for transitive packages, in
 
 ## Release gates
 
-- Confirm permission for the eleven separate MP3 files, or agree on a lawful release approach. Until then the local MP3s are ignored by Git and excluded from the publishable tree. The full technical test copy includes them locally.
-- Prepare the applicable runtime dependency notices before distribution.
-- Decide the license for the project-owned code. This document does not assign one.
+- Redistribution clearance for the eleven legacy MP3 files remains open. The full game preserves those files, and this release does not change their documented licensing status.
+- The Pages package includes `THIRD_PARTY_NOTICES.txt`. Standalone HTML also includes runtime notices in its `runtime-notices` template.
+- The project-owned code uses the [MIT License](LICENSE).

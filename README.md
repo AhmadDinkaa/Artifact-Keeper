@@ -1,103 +1,73 @@
 # Artifact Keeper
 
-A responsive fantasy drag-and-drop browser game built with PixiJS. Return ten misplaced artifacts to their owners using a mouse or touch, and reveal each character’s equipped form.
+Artifact Keeper is a responsive fantasy drag-and-drop game and HTML5 Playable Ad built with JavaScript, PixiJS, GSAP, Howler.js, and Vite. Return misplaced artifacts to their owners to reveal each character’s equipped form.
 
-![PixiJS 7.4.3](https://img.shields.io/badge/PixiJS-7.4.3-D7276C)
-![GSAP 3.15.0](https://img.shields.io/badge/GSAP-3.15.0-467800)
-![Howler 2.2.4](https://img.shields.io/badge/Howler-2.2.4-28627A)
-![Vite 7.3.1](https://img.shields.io/badge/Vite-7.3.1-646CFF)
+**[Play Full Game](https://ahmaddinkaa.github.io/Artifact-Keeper/)** · **[Play Playable Ad](https://ahmaddinkaa.github.io/Artifact-Keeper/playable.html)** · **[Interactive Analytics Demo](https://ahmaddinkaa.github.io/Artifact-Keeper/playable-demo.html)**
 
-**[Play Artifact Keeper — Live Demo](https://ahmaddinkaa.github.io/Artifact-Keeper/)** · [Watch gameplay](docs/media/gameplay.webm)
-| Production build | Size reduction | Idle gameplay¹ | Stress test |
-| :---: | :---: | :---: | :---: |
-| **4.21 MB** | **72.7%** | **~60 FPS** | **50 rounds** |
+[![Artifact Keeper workshop gameplay](docs/media/gameplay-preview.webp)](docs/media/gameplay.webm)
 
-¹ Measured in headless Chrome. See [Performance & Optimization](#performance--optimization) for test conditions and limitations.
+## Three portfolio experiences
 
-[![Gameplay preview showing the Artifact Keeper workshop](docs/media/gameplay-preview.webp)](docs/media/gameplay.webm)
+| Experience | GitHub Pages project path | What it demonstrates |
+| --- | --- | --- |
+| Original Game | `/Artifact-Keeper/` | A full ten-pair game and the original victory screen. |
+| Playable Ad | `/Artifact-Keeper/playable.html` | A three-pair session, animated tutorial, End Card, and **PLAY NOW** CTA. |
+| Interactive Analytics Demo | `/Artifact-Keeper/playable-demo.html` | The short game alongside a live event log, local session metrics, and JSON export. |
 
-[Watch the gameplay recording (WebM, silent)](docs/media/gameplay.webm)
+The full game retains its original soundtrack and character reveal sounds. Both shorter experiences use the CC0 Market Day loop and procedural game effects.
 
-## Overview
+The workspace adapts to Portrait and Landscape. Pointer input supports mouse and touch, with alpha-aware character hit testing. GSAP drives equipment reveals, the victory transition, and in-game hints. The playable uses an animated End Card with a primary CTA and optional replay.
 
-Drag artifacts from the shelf to their owners. Alpha-based hit testing checks the visible character at the drop point. Correct matches trigger equipment reveals, animations, and character-specific sounds; incorrect matches provide feedback and return the artifact to the shelf. Match all ten pairs to unlock the victory scene and **Play Again** option.
+The playable has browser and MRAID 2/3 adapters. The MRAID lifecycle and CTA were tested with mocks. Event-based analytics runs locally in memory and never sends data to a server. The Analytics Debug Panel loads only in the separate demo.
 
-## Gameplay & Responsive Design
+## Standalone build
 
-Each orientation has its own workshop layout, with character placement and shelving adapted to the available space.
+The default standalone artifact is `dist-playable/playable.html`, **2,776,127 bytes (2.776 MB)** with Opus. It embeds minified JavaScript, CSS, the selected WebP graphics, one CC0 Market Day loop, and license notices. At runtime it makes no external requests for game assets. The equivalent MP3 build is **3,014,627 bytes (3.015 MB)**. See the [playable build guide](docs/PLAYABLE.md) for configuration and size details.
 
-| Workshop · Landscape | Workshop · Portrait |
-| :---: | :---: |
-| <img src="docs/media/gameplay-landscape.webp" alt="Landscape workshop with characters beside the artifact shelf" width="540"> | <img src="docs/media/gameplay-portrait.webp" alt="Portrait workshop with characters above the artifact shelf" width="230"> |
+The default Opus audio can be replaced at build time with the MP3 encode of the same loop. Each artifact embeds one format. The default production CTA opens the verified original game URL above. Override it with an absolute HTTP(S) URL in `VITE_PLAYABLE_CTA_URL`, or set the variable to an empty string to disable the action.
 
-| Victory · Landscape | Victory · Portrait |
-| :---: | :---: |
-| <img src="docs/media/victory-landscape.webp" alt="Victory screen in landscape orientation" width="540"> | <img src="docs/media/victory-portrait.webp" alt="Victory screen in portrait orientation" width="230"> |
+## Run and build
 
-## Key Features
+Use Node.js 22.12+ and npm.
 
-- Pointer-based drag and drop for mouse and touch, with alpha-based hit testing for overlapping sprites.
-- Ten character–artifact pairs with individual equipment reveals, GSAP animations, and sound effects.
-- Drag-time dimming and golden silhouette highlights, plus an animated tutorial.
-- Orientation-aware layouts, a victory transition, and replay without reloading the page.
-- Staged asset loading and retry paths for failed workshop or victory-scene requests.
+```sh
+npm ci
+npm run dev
+```
 
-## Built-in Layout Editor
+Open `/` for the original game, `/playable.html` for the short game, or `/playable-demo.html` for analytics. Press **F2** in the original dev game to open the layout editor.
 
-[![Layout editor preview showing the F2 controls over the workshop](docs/media/editor-demo-preview.webp)](docs/media/editor-demo.webm)
+| Task | Command | Output |
+| --- | --- | --- |
+| Build the regular game and playable pages | `npm run build` | `dist/` |
+| Build the standalone ad | `npm run build:playable` | `dist-playable/playable.html` |
+| Prepare the three-page GitHub Pages package | `npm run build:pages` | `dist-pages/` |
+| Preview the Pages package | `npm run preview -- --outDir dist-pages --base /Artifact-Keeper/` | Open the project path at the printed local address |
 
-[Watch the F2 editor recording (WebM, silent)](docs/media/editor-demo.webm)
+To build with MP3 in PowerShell
 
-Press **F2** in development to open or close the editor. Select characters and items on the stage or in the panel. Drag them directly, enter coordinates, or nudge them with the arrow keys. **Shift** increases the nudge distance.
+```powershell
+$env:VITE_PLAYABLE_AUDIO_FORMAT = 'mp3'
+npm run build:playable
+Remove-Item Env:VITE_PLAYABLE_AUDIO_FORMAT
+```
 
-- Edit portrait and landscape placements independently. Adjust item rotation, character and item scale, and idle brightness.
-- Show foot pivots and switch between idle and equipped appearances to inspect alignment.
-- Move or collapse the panel, undo and redo edits, or reset the current orientation to its defaults.
-- Save validated settings to `src/layout.json` through local Vite middleware, which backs up the previous file, or export the layout as JSON.
+## Verification and limits
 
-Vite enables the editor in development and excludes it from the production bundle.
+The Playwright tests exercise the original game and playable profiles, mouse and touch input, replay, orientation changes, tutorial timing, audio lifecycle, CTA, mock MRAID, and analytics. The standalone test opens the built HTML over HTTP and offline from `file://`. The Pages smoke test serves the publication package under `/Artifact-Keeper/` and checks all three entries.
 
-## Architecture
+```sh
+npm test
+node tests/playable.mjs
+node tests/analytics.mjs
+npm run build:playable
+node tests/single-playable.mjs
+npm run build:pages
+node tests/pages.mjs
+```
 
-| Component | Responsibility |
-| --- | --- |
-| [Application entry point](src/main.js) | Mounts PixiJS, coordinates startup and orientation-aware loading, and owns teardown. |
-| [GameManager](src/GameManager.js) | Runs the session, routes drag interactions and match outcomes, and coordinates victory and replay. |
-| [SceneLayout](src/SceneLayout.js) and [Actors](src/Actors.js) | Map orientation-specific coordinates to the stage. Actors provide the sprites, reveals, contours, and cached alpha hit testing. |
-| [Participant catalog](src/participants.js) and [asset manifest](src/assets/manifest.js) | Define character–item pairings, shelf order, and stable asset IDs. |
-| [ResourceLibrary](src/ResourceLibrary.js) | Deduplicates in-flight image loads, caches textures, and disposes owned resources on teardown. |
-| [Interface](src/Interface.js), [VictoryTransition](src/VictoryTransition.js), and [SoundManager](src/SoundManager.js) | Handle the HUD, tutorial, final screen, transition timeline, and Howler/Web Audio playback. |
+Chrome and mocked MRAID coverage do not establish compatibility with any specific ad network. Real WebViews still need validation for host injection and viewability, media support and audio policies, CSP and sandbox configuration, and CTA handoff. The project contains no campaign or conversion data.
 
-## Performance & Optimization
+## Credits and licenses
 
-- **15.42 MB → 4.21 MB production output**, a **72.7% reduction**. All 30 character and artifact sprites use lossless WebP. Backgrounds, shelving, and UI use lossy WebP with the original alpha channels preserved.
-- Direct **ImageBitmap** decoding, cached textures and alpha masks, and shared in-flight image requests reduce repeated work. The stage waits for critical visuals, while audio and later scenes load independently.
-- Median cold-start readiness was **4.21 s in portrait** and **4.23 s in landscape** in the final regression check.
-- The idle workshop ran at **about 60 FPS** in both orientations in a separate headless Chrome check using a three-second requestAnimationFrame sample per orientation, with the same throttling settings after loading.
-- A **50-round browser stress test** completed 500 matches without a page reload. After forced garbage collection, JS heap measured 7.50 MB after round 1 and 8.59 MB after round 50. Heap snapshots at rounds 5 and 50 showed no accumulation of old scene actors or managers in that run.
-
-The cold-start test used five runs per version and orientation in headless Chrome at DPR 1, with a disabled HTTP cache, 10 Mbit/s throughput, 40 ms added latency, and 4× CPU slowdown. The stress test accelerated GSAP timelines and the heap figures exclude GPU memory. See [Technical Results](TECHNICAL_RESULTS.md) for the benchmark history and limitations.
-
-## Getting Started
-
-Use **Node.js 22.12+** and npm.
-
-| Task | Command |
-| --- | --- |
-| Install locked dependencies | `npm ci` |
-| Run the development server | `npm run dev` |
-| Build to `dist/` | `npm run build` |
-| Preview the production build | `npm run preview` |
-| Run automated tests | `npm test` |
-
-Open the URL printed by Vite. Press **F2** on the development page to edit the layout. The production build uses relative asset URLs for subdirectory hosting.
-
-## Automated Testing
-
-The [Playwright browser suite](tests/game.mjs) checks startup recovery, repeated failures while loading victory assets, wrong drops, orientation changes, a complete round, replay, remounting, and Vite reload. It also validates the layout schema against the participant catalog. Install Chrome locally or set `CHROME_PATH` to your Chrome executable before running the suite.
-
-## Credits & Licenses
-
-- [MIT License](LICENSE) applies to the original project code; third-party assets and dependencies retain their respective license terms.
-- [Asset Credits](ASSET_CREDITS.md) records audio sources and edits.
-- [Asset & Dependency Licenses](ASSET_LICENSES.md) records license terms and open redistribution questions. Permission to redistribute the standalone MP3s is unconfirmed.
+Original project code uses the [MIT License](LICENSE). Market Day by RandomMind is CC0. The full game retains its existing Pixabay tracks, with the redistribution limitations recorded in the [asset and dependency licenses](ASSET_LICENSES.md). See also [asset credits](ASSET_CREDITS.md) and [historical technical results](TECHNICAL_RESULTS.md).

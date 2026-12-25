@@ -1,7 +1,5 @@
 import { Howl, Howler } from 'howler'
-import { revealSounds } from './revealSounds'
-const tracks = __PLAYABLE_SINGLE__ ? {} :
-  import.meta.glob('./assets/audio/music.mp3',{eager:true,query:'?url',import:'default'})
+import { originalMusic, revealSounds } from './recordedAudio'
 export const errorFeedbackVolume = .33
 
 const notes = {
@@ -21,7 +19,7 @@ export class SoundManager {
     this.controller = new AbortController()
     this.backgroundLoop = backgroundLoop
     this.musicVolume = (backgroundLoop?.volume ?? .26)*this.volume
-    const url = backgroundLoop?.url || (recordedAudio && Object.values(tracks)[0])
+    const url = backgroundLoop?.url || (recordedAudio && originalMusic)
     if(url) this.music = new Howl({src:[url],format:backgroundLoop?.format,loop:true,
       preload:!backgroundLoop,
       volume:backgroundLoop ? 0 : this.musicVolume,onload:()=>this.sync(),

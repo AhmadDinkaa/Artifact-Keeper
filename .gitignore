@@ -2,6 +2,7 @@
 node_modules/
 dist/
 dist-playable/
+dist-pages/
 coverage/
 playwright-report/
 test-results/
@@ -12,6 +13,7 @@ test-results/
 /raw_assets/
 /graphics-originals/
 /audio-originals/
+/Loop_Market_Day.wav
 /asset-review/
 /screenshots/
 /scripts/prepare_assets.py

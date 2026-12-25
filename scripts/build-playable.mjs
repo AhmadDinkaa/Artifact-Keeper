@@ -1,8 +1,10 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, loadEnv } from 'vite'
 import { createPlayableConfig } from '../src/playable/PlayableConfig.js'
+import { publicGameUrl } from './public-game.mjs'
+import { runtimeNotices } from './runtime-notices.mjs'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const outDir = join(root,'dist-playable')
@@ -10,6 +12,9 @@ const assetsDir = join(root,'src','assets')
 const manifestPath = join(assetsDir,'images.json')
 const catalog = JSON.parse(await readFile(manifestPath,'utf8'))
 const env = {...loadEnv('production',root),...process.env}
+const format = env.VITE_PLAYABLE_AUDIO_FORMAT ?? 'opus'
+if(!['opus','mp3'].includes(format)) throw new Error('VITE_PLAYABLE_AUDIO_FORMAT must be opus or mp3')
+const audioPayload = (await readFile(join(assetsDir,'audio','market-day-loop.'+format))).toString('base64')
 const profile = createPlayableConfig({
   participantIds:env.VITE_PLAYABLE_PARTICIPANTS?.split(',').map(id=>id.trim()),
 })
@@ -25,12 +30,14 @@ const selected = Object.entries(catalog).filter(([id])=>needed.has(id))
 if(selected.length!==needed.size) throw new Error('Playable profile has missing images')
 
 const virtualManifest = '\0playable-images'
-const silentSamples = '\0playable-no-recorded-effects'
+const noRecordedAudio = '\0playable-no-legacy-audio'
 const result = await build({
   root, configFile:false, publicDir:false, mode:'production', base:'./',
   define:{
     __LAYOUT_EDITOR__:'false',
     __PLAYABLE_SINGLE__:'true',
+    __PLAYABLE_MP3_URL__:format==='mp3' ? JSON.stringify('data:audio/mpeg;base64,'+audioPayload) : 'null',
+    'import.meta.env.VITE_PLAYABLE_CTA_URL':JSON.stringify(env.VITE_PLAYABLE_CTA_URL ?? publicGameUrl),
     'import.meta.env.PLAYABLE_PROFILE':JSON.stringify(profile.participantIds),
   },
   esbuild:{legalComments:'inline'},
@@ -39,10 +46,10 @@ const result = await build({
     enforce:'pre',
     resolveId(source,importer) {
       if(source==='./assets/manifest' && importer?.endsWith('/src/mount.js')) return virtualManifest
-      if(source==='./revealSounds' && importer?.endsWith('/src/SoundManager.js')) return silentSamples
+      if(source==='./recordedAudio' && importer?.endsWith('/src/SoundManager.js')) return noRecordedAudio
     },
     load(id) {
-      if(id===silentSamples) return 'export const revealSounds = {}'
+      if(id===noRecordedAudio) return 'export const originalMusic = undefined; export const revealSounds = {}'
       if(id!==virtualManifest) return
       return selected.map(([,path],i)=>`import asset${i} from ${JSON.stringify('/src/assets/'+path+'?inline')}`).join('\n')+
         '\nexport const manifest = ['+
@@ -77,29 +84,12 @@ html = html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/g
   styles++
   return '<style>'+css[0].source+'</style>'
 })
-if(scripts!==1 || styles!==1 || /data:audio\/(?:mpeg|mp3)|cta-preview|sourceMappingURL/.test(html)) {
+if(scripts!==1 || styles!==1 || /cta-preview|sourceMappingURL/.test(html)) {
   throw new Error('Standalone HTML contains unexpected output')
 }
 
 const modules = Object.entries(script.modules)
-const packages = new Set(modules.map(([id])=>id.match(/\/node_modules\/(@[^/]+\/[^/]+|[^/]+)/)?.[1])
-  .filter(Boolean).sort())
-const notices = new Map()
-for(const name of packages) {
-  const directory = join(root,'node_modules',name)
-  const entries = await readdir(directory)
-  const file = entries.find(entry=>/^licen[cs]e(?:\.(?:md|txt))?$/i.test(entry))
-  if(!file) continue
-  const license = (await readFile(resolve(directory,file),'utf8')).trim()
-  if(!notices.has(license)) notices.set(license,[])
-  notices.get(license).push(name)
-}
-const credits = [
-  'Artifact Keeper — embedded runtime notices',
-  'Medieval: Market Day — RandomMind, CC0 1.0. https://opengameart.org/content/medieval-market-day',
-  'GSAP — Standard License. https://gsap.com/community/standard-license/ (see also bundled source headers).',
-  ...Array.from(notices,([license,names])=>names.join(', ')+'\n'+license),
-].join('\n\n')
+const credits = await runtimeNotices(root,modules.map(([id])=>id))
 const noticeMarkup = '<template id="runtime-notices"><pre>'+credits.replaceAll('&','&amp;')
   .replaceAll('<','&lt;').replaceAll('>','&gt;')+'</pre></template>\n'
 html = html.replace(/<\/body>/i,()=>noticeMarkup+'</body>')
@@ -113,7 +103,8 @@ const assets = media.filter(([, ,base64])=>base64.length>=1024)
 const images = sums(assets.filter(([,mime])=>mime.startsWith('image/')))
 const audio = sums(assets.filter(([,mime])=>mime.startsWith('audio/')))
 const runtimeProbes = sums(media.filter(([, ,base64])=>base64.length<1024))
-if(images.count!==selected.length || audio.count!==1) {
+if(images.count!==selected.length || audio.count!==1 ||
+  !assets.some(([,mime,data])=>mime.startsWith('audio/') && data===audioPayload)) {
   throw new Error('Unexpected media inventory: '+JSON.stringify({images,audio,expectedImages:selected.length}))
 }
 await mkdir(outDir,{recursive:true})
@@ -126,7 +117,7 @@ const runtime = Object.fromEntries(['pixi','gsap','howler'].map(name=>[name,
   modules.filter(([id])=>id.includes(name==='pixi' ? '/node_modules/@pixi/' : '/node_modules/'+name+'/'))
     .reduce((sum,[,module])=>sum+module.renderedLength,0)]))
 console.log(JSON.stringify({
-  profile:profile.participantIds,html:bytes(html),images,audio,runtimeProbes,
+  profile:profile.participantIds,format,html:bytes(html),images,audio,runtimeProbes,
   javascriptWithoutBase64:bytes(script.code)-images.base64-audio.base64-runtimeProbes.base64,
   css:bytes(css[0].source),notices:bytes(noticeMarkup),runtimeBeforeMinify:runtime,
   includedImages:selected.map(([id])=>id),

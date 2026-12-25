@@ -5,12 +5,14 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
+import { publicGameUrl } from '../scripts/public-game.mjs'
 
 const artifact = resolve('dist-playable/playable.html')
 const defaultHtml = await readFile(artifact)
 const destination = 'https://example.test/playable-target'
 const catalog = JSON.parse(await readFile(new URL('../src/assets/images.json',import.meta.url)))
-const tracks = await readFile(new URL('../src/assets/audio/market-day-loop.opus',import.meta.url))
+const tracks = Object.fromEntries(await Promise.all(['opus','mp3'].map(async format=>[format,
+  await readFile(new URL('../src/assets/audio/market-day-loop.'+format,import.meta.url))])))
 const expected = {
   portrait:{width:390,height:844},
   landscape:{width:844,height:390},
@@ -24,7 +26,7 @@ const locations = {
   },
 }
 
-function inventory(buffer,ids) {
+function inventory(buffer,ids,format='opus') {
   const html = buffer.toString()
   const binary = [...html.matchAll(/data:image\/webp;base64,([\w+/=]+)/g)].map(([,base64])=>base64)
     .filter(base64=>base64.length>=1024)
@@ -38,8 +40,8 @@ function inventory(buffer,ids) {
   }
   const audio = [...html.matchAll(/data:audio\/[^;,]+;base64,([\w+/=]+)/g)].map(([,base64])=>base64)
     .filter(base64=>base64.length>=1024)
-  assert.deepEqual(audio,[tracks.toString('base64')])
-  assert.doesNotMatch(html,/<script\b[^>]*\bsrc=|<link\b[^>]*rel="stylesheet"|cta-preview|Download JSON|Layout editor|mockMraid|sourceMappingURL|data:audio\/mpeg/i)
+  assert.deepEqual(audio,[tracks[format].toString('base64')])
+  assert.doesNotMatch(html,/<script\b[^>]*\bsrc=|<link\b[^>]*rel="stylesheet"|cta-preview|Download JSON|Layout editor|mockMraid|sourceMappingURL/i)
 }
 const assetBytes = new Map()
 for(const path of Object.values(catalog)) {
@@ -48,20 +50,26 @@ for(const path of Object.values(catalog)) {
 assert.deepEqual(await readdir(resolve('dist-playable')),['playable.html'])
 inventory(defaultHtml,['witch','knight','king'])
 
-let variant, configured
+let variant, configured, disabled
 try {
   execFileSync(process.execPath,['scripts/build-playable.mjs'],{
-    env:{...process.env,VITE_PLAYABLE_PARTICIPANTS:'witch,knight,king',VITE_PLAYABLE_CTA_URL:destination},
+    env:{...process.env,VITE_PLAYABLE_PARTICIPANTS:'witch,knight,king',VITE_PLAYABLE_CTA_URL:'',VITE_PLAYABLE_AUDIO_FORMAT:'opus'},
+    stdio:'inherit',
+  })
+  disabled = await readFile(artifact)
+  inventory(disabled,['witch','knight','king'])
+  execFileSync(process.execPath,['scripts/build-playable.mjs'],{
+    env:{...process.env,VITE_PLAYABLE_PARTICIPANTS:'witch,knight,king',VITE_PLAYABLE_CTA_URL:destination,VITE_PLAYABLE_AUDIO_FORMAT:'opus'},
     stdio:'inherit',
   })
   configured = await readFile(artifact)
   inventory(configured,['witch','knight','king'])
   execFileSync(process.execPath,['scripts/build-playable.mjs'],{
-    env:{...process.env,VITE_PLAYABLE_PARTICIPANTS:'witch,knight,king,wizard',VITE_PLAYABLE_CTA_URL:destination},
+    env:{...process.env,VITE_PLAYABLE_PARTICIPANTS:'witch,knight,king,wizard',VITE_PLAYABLE_CTA_URL:destination,VITE_PLAYABLE_AUDIO_FORMAT:'mp3'},
     stdio:'inherit',
   })
   variant = await readFile(artifact)
-  inventory(variant,['witch','knight','king','wizard'])
+  inventory(variant,['witch','knight','king','wizard'],'mp3')
 } finally {
   await writeFile(artifact,defaultHtml)
 }
@@ -69,6 +77,7 @@ try {
 const server = createServer((req,res)=>{
   res.setHeader('Content-Type','text/html; charset=utf-8')
   if(req.url==='/playable.html') res.end(defaultHtml)
+  else if(req.url==='/disabled.html') res.end(disabled)
   else if(req.url==='/configured.html') res.end(configured)
   else if(req.url==='/four.html') res.end(variant)
   else {res.statusCode=404;res.end()}
@@ -77,13 +86,14 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const origin = 'http://127.0.0.1:'+server.address().port
 let browser
 
-async function open({orientation='portrait',touch=false,version,file=false,four=false,cta=false} = {}) {
+async function open({orientation='portrait',touch=false,version,file=false,four=false,cta=false,noCta=false} = {}) {
   const context = await browser.newContext({
     viewport:expected[orientation],hasTouch:touch,isMobile:touch,offline:file,
   })
   const requests = []
   const errors = []
-  const url = file ? pathToFileURL(artifact).href : origin+(four ? '/four.html' : cta ? '/configured.html' : '/playable.html')
+  const url = file ? pathToFileURL(artifact).href : origin+(
+    four ? '/four.html' : cta ? '/configured.html' : noCta ? '/disabled.html' : '/playable.html')
   await context.route('**/*',route=>route.request().url()===url ? route.continue() : route.abort())
   await context.addInitScript(version=>{
     const events = []
@@ -187,7 +197,7 @@ try {
     ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:'chrome'}),
     args:['--enable-unsafe-swiftshader'],
   })
-  const mouse = await open()
+  const mouse = await open({noCta:true})
   await event(mouse.page,'tutorial_shown')
   const latency = await mouse.page.evaluate(()=>observedEvents.find(e=>e.name==='tutorial_shown').elapsedMs-
     observedEvents.find(e=>e.name==='playable_ready').elapsedMs)
@@ -219,11 +229,17 @@ try {
   const touch = await offline.context.newCDPSession(offline.page)
   await round(offline.page,'landscape',touch)
   assert.deepEqual(await offline.page.evaluate(()=>audioLoops.map(Math.round)),[65])
+  await offline.page.locator('#ad-cta').press('Enter')
+  assert.deepEqual(await offline.page.evaluate(()=>openedDestinations),[publicGameUrl])
   await offline.close()
 
   const four = await open({four:true})
   await event(four.page,'playable_ready')
   assert.equal(await four.page.locator('#score').textContent(),'0 / 4')
+  assert.equal(await four.page.evaluate(()=>audioLoops.length),0)
+  await four.page.mouse.click(190,360)
+  await four.page.waitForFunction(()=>audioLoops.length===1)
+  assert.ok(Math.abs(await four.page.evaluate(()=>audioLoops[0])-64.864896)<.015)
   await four.close()
 
   for(const version of [undefined,2,3]) {

@@ -1,8 +1,9 @@
 import { participants } from '../participants.js'
 
+const mp3 = typeof __PLAYABLE_MP3_URL__==='string' ? __PLAYABLE_MP3_URL__ : null
 const marketDay = {
-  url:new URL('../assets/audio/market-day-loop.opus',import.meta.url).href,
-  format:['opus'],
+  url:mp3 ?? new URL('../assets/audio/market-day-loop.opus',import.meta.url).href,
+  format:[mp3 ? 'mp3' : 'opus'],
   volume:.15,
   fadeInMs:650,
   duckFactor:.38,
